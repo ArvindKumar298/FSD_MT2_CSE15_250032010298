@@ -1,0 +1,59 @@
+const mongoose = require("mongoose");
+
+/**
+ * Custom operational error with HTTP status code.
+ */
+class AppError extends Error {
+  constructor(message, statusCode = 400) {
+    super(message);
+    this.statusCode = statusCode;
+    this.name = "AppError";
+  }
+}
+
+/**
+ * Wrap async route handlers so errors forward to Express error middleware.
+ */
+function asyncHandler(fn) {
+  return (req, res, next) => {
+    Promise.resolve(fn(req, res, next)).catch(next);
+  };
+}
+
+/**
+ * Validate that a value is a valid MongoDB ObjectId.
+ */
+function assertValidObjectId(id, label = "ID") {
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    throw new AppError(`Invalid ${label} format`, 400);
+  }
+}
+
+/**
+ * Validate that a string field is present and non-empty.
+ */
+function assertNonEmptyString(value, fieldName) {
+  if (typeof value !== "string" || value.trim().length === 0) {
+    throw new AppError(`${fieldName} is required and must be a non-empty string`, 400);
+  }
+  return value.trim();
+}
+
+/**
+ * Validate that a numeric value is a positive integer (> 0).
+ */
+function assertPositiveInteger(value, fieldName = "quantity") {
+  const num = Number(value);
+  if (value === undefined || value === null || !Number.isInteger(num) || num <= 0) {
+    throw new AppError(`${fieldName} must be an integer greater than zero`, 400);
+  }
+  return num;
+}
+
+module.exports = {
+  AppError,
+  asyncHandler,
+  assertValidObjectId,
+  assertNonEmptyString,
+  assertPositiveInteger,
+};
