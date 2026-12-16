@@ -50,10 +50,36 @@ function assertPositiveInteger(value, fieldName = "quantity") {
   return num;
 }
 
+/**
+ * Parse optional page/limit query parameters for paginated endpoints.
+ * Returns null when neither parameter is provided.
+ */
+function parsePagination(query) {
+  const hasPage = query.page !== undefined && query.page !== "";
+  const hasLimit = query.limit !== undefined && query.limit !== "";
+
+  if (!hasPage && !hasLimit) {
+    return null;
+  }
+
+  const page = hasPage ? assertPositiveInteger(query.page, "page") : 1;
+  const limit = hasLimit ? assertPositiveInteger(query.limit, "limit") : 10;
+  if (limit > 100) {
+    throw new AppError("limit cannot exceed 100", 400);
+  }
+
+  return {
+    page,
+    limit,
+    skip: (page - 1) * limit,
+  };
+}
+
 module.exports = {
   AppError,
   asyncHandler,
   assertValidObjectId,
   assertNonEmptyString,
   assertPositiveInteger,
+  parsePagination,
 };

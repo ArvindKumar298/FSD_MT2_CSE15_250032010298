@@ -1,5 +1,10 @@
 const Product = require("../models/Product");
-const { AppError, asyncHandler, assertValidObjectId } = require("../utils/validation");
+const {
+  AppError,
+  asyncHandler,
+  assertValidObjectId,
+  parsePagination,
+} = require("../utils/validation");
 
 const ALLOWED_PRODUCT_FIELDS = [
   "productName",
@@ -83,14 +88,31 @@ function buildProductFilter(query) {
  */
 const getAllProducts = asyncHandler(async (req, res) => {
   const filter = buildProductFilter(req.query);
+  const pagination = parsePagination(req.query);
 
-  const products = await Product.find(filter).sort({ createdAt: -1 });
+  let query = Product.find(filter).sort({ createdAt: -1 });
+  if (pagination) {
+    query = query.skip(pagination.skip).limit(pagination.limit);
+  }
 
-  res.status(200).json({
+  const products = await query;
+  const response = {
     success: true,
     count: products.length,
     data: products,
-  });
+  };
+
+  if (pagination) {
+    const total = await Product.countDocuments(filter);
+    response.pagination = {
+      page: pagination.page,
+      limit: pagination.limit,
+      total,
+      totalPages: Math.ceil(total / pagination.limit),
+    };
+  }
+
+  res.status(200).json(response);
 });
 
 /**

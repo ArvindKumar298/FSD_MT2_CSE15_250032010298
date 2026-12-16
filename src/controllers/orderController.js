@@ -7,6 +7,7 @@ const {
   assertValidObjectId,
   assertNonEmptyString,
   assertPositiveInteger,
+  parsePagination,
 } = require("../utils/validation");
 
 const ALLOWED_STATUS_UPDATES = ["Shipped", "Delivered"];
@@ -161,15 +162,33 @@ const getAllOrders = asyncHandler(async (req, res) => {
     filter.orderStatus = req.query.orderStatus.trim();
   }
 
-  const orders = await Order.find(filter)
+  const pagination = parsePagination(req.query);
+  let query = Order.find(filter)
     .populate("products.productId", "productName category price stock")
     .sort({ orderDate: -1 });
 
-  res.status(200).json({
+  if (pagination) {
+    query = query.skip(pagination.skip).limit(pagination.limit);
+  }
+
+  const orders = await query;
+  const response = {
     success: true,
     count: orders.length,
     data: orders,
-  });
+  };
+
+  if (pagination) {
+    const total = await Order.countDocuments(filter);
+    response.pagination = {
+      page: pagination.page,
+      limit: pagination.limit,
+      total,
+      totalPages: Math.ceil(total / pagination.limit),
+    };
+  }
+
+  res.status(200).json(response);
 });
 
 /**
