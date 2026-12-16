@@ -302,4 +302,57 @@ describe("E-Commerce Management System REST API", () => {
     const carolCartAfter = await request("/api/cart/carol");
     assert.equal(carolCartAfter.body.count, 0);
   });
+
+  it("Health, product query filtering, and error handlers work as expected", async () => {
+    // Health endpoint
+    const healthRes = await request("/api/health");
+    assert.equal(healthRes.status, 200);
+    assert.equal(healthRes.body.status, "ok");
+    assert.equal(healthRes.body.database, "connected");
+
+    // Seed products with varying categories, prices, and stock
+    await request("/api/products", {
+      method: "POST",
+      body: JSON.stringify({
+        productName: "Budget Earphones",
+        category: "Audio",
+        price: 15,
+        stock: 0,
+        description: "Wired in-ear headphones",
+      }),
+    });
+    await request("/api/products", {
+      method: "POST",
+      body: JSON.stringify({
+        productName: "Studio Headphones",
+        category: "Audio",
+        price: 120,
+        stock: 8,
+        description: "Over-ear monitoring headphones",
+      }),
+    });
+
+    const filteredRes = await request(
+      "/api/products?category=Audio&minPrice=50&maxPrice=150&inStock=true&search=studio"
+    );
+    assert.equal(filteredRes.status, 200);
+    assert.equal(filteredRes.body.count, 1);
+    assert.equal(filteredRes.body.data[0].productName, "Studio Headphones");
+
+    const invalidPriceRange = await request("/api/products?minPrice=200&maxPrice=50");
+    assert.equal(invalidPriceRange.status, 400);
+
+    // Unknown route returns 404
+    const notFoundRes = await request("/api/unknown-endpoint");
+    assert.equal(notFoundRes.status, 404);
+    assert.equal(notFoundRes.body.success, false);
+
+    // Malformed JSON returns 400
+    const badJsonResponse = await fetch(`${baseUrl}/api/products`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{ invalid-json",
+    });
+    assert.equal(badJsonResponse.status, 400);
+  });
 });
