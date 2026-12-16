@@ -355,4 +355,44 @@ describe("E-Commerce Management System REST API", () => {
     });
     assert.equal(badJsonResponse.status, 400);
   });
+
+  it("Supports pagination on products/orders and clearing a user's cart", async () => {
+    // Paginated products
+    const pagedProducts = await request("/api/products?page=1&limit=2");
+    assert.equal(pagedProducts.status, 200);
+    assert.equal(pagedProducts.body.count, 2);
+    assert.equal(pagedProducts.body.pagination.page, 1);
+    assert.equal(pagedProducts.body.pagination.limit, 2);
+    assert.ok(pagedProducts.body.pagination.total >= 2);
+
+    // Invalid pagination parameter
+    const invalidPage = await request("/api/products?page=0");
+    assert.equal(invalidPage.status, 400);
+
+    // Paginated orders
+    const pagedOrders = await request("/api/orders?page=1&limit=1");
+    assert.equal(pagedOrders.status, 200);
+    assert.equal(pagedOrders.body.count, 1);
+    assert.equal(pagedOrders.body.pagination.limit, 1);
+
+    // Clear user cart
+    const product = pagedProducts.body.data.find((p) => p.stock > 0);
+    assert.ok(product);
+
+    await request("/api/cart", {
+      method: "POST",
+      body: JSON.stringify({
+        userName: "dave",
+        productId: product._id,
+        quantity: 1,
+      }),
+    });
+
+    const clearRes = await request("/api/cart/user/dave", { method: "DELETE" });
+    assert.equal(clearRes.status, 200);
+    assert.equal(clearRes.body.deletedCount, 1);
+
+    const daveCart = await request("/api/cart/dave");
+    assert.equal(daveCart.body.count, 0);
+  });
 });
