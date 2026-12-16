@@ -20,6 +20,12 @@ For development with auto-reload:
 npm run dev
 ```
 
+To populate sample products into MongoDB (pass `--reset` to replace existing products):
+
+```bash
+npm run seed
+```
+
 ## API Endpoints
 
 ### Health Check
@@ -33,7 +39,7 @@ npm run dev
 | Method | Endpoint | Description |
 | --- | --- | --- |
 | `POST` | `/api/products` | Add a new product |
-| `GET` | `/api/products` | Retrieve all products (supports `?category=`, `?minPrice=`, `?maxPrice=`, `?inStock=true`, `?search=`) |
+| `GET` | `/api/products` | Retrieve all products (supports `?category=`, `?minPrice=`, `?maxPrice=`, `?inStock=true`, `?search=`, `?page=`, `?limit=`) |
 | `GET` | `/api/products/:id` | Retrieve product by ID |
 | `PUT` | `/api/products/:id` | Update product details |
 | `DELETE` | `/api/products/:id` | Delete a product |
@@ -56,6 +62,7 @@ npm run dev
 | `POST` | `/api/cart` | Add a product to cart |
 | `GET` | `/api/cart/:userName` | Retrieve cart items of a user |
 | `PUT` | `/api/cart/:id` | Update product quantity |
+| `DELETE` | `/api/cart/user/:userName` | Clear all items from a user's cart |
 | `DELETE` | `/api/cart/:id` | Remove an item from cart |
 
 **Sample `POST /api/cart` body:**
@@ -72,7 +79,7 @@ npm run dev
 | Method | Endpoint | Description |
 | --- | --- | --- |
 | `POST` | `/api/orders` | Place a new order (from `products` array or user's cart if `products` omitted) |
-| `GET` | `/api/orders` | Retrieve all orders |
+| `GET` | `/api/orders` | Retrieve all orders (supports `?userName=`, `?orderStatus=`, `?page=`, `?limit=`) |
 | `GET` | `/api/orders/:id` | Retrieve order by ID |
 | `PUT` | `/api/orders/:id/status` | Update order status (`Shipped` or `Delivered`) |
 
