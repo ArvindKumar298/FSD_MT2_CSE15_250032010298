@@ -130,9 +130,24 @@ const removeFromCart = asyncHandler(async (req, res) => {
   });
 });
 
+/**
+ * DELETE /api/cart/user/:userName - Clear all cart items for a user.
+ */
+const clearUserCart = asyncHandler(async (req, res) => {
+  const userName = assertNonEmptyString(req.params.userName, "userName");
+  const result = await Cart.deleteMany({ userName });
+
+  res.status(200).json({
+    success: true,
+    message: "User cart cleared successfully",
+    deletedCount: result.deletedCount,
+  });
+});
+
 module.exports = {
   addToCart,
   getCartByUser,
   updateCartQuantity,
   removeFromCart,
+  clearUserCart,
 };
