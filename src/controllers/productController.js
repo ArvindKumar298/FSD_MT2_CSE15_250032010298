@@ -33,14 +33,56 @@ const createProduct = asyncHandler(async (req, res) => {
   });
 });
 
+function escapeRegex(text) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function parseOptionalPrice(rawValue, paramName) {
+  if (rawValue === undefined || rawValue === "") {
+    return undefined;
+  }
+  const num = Number(rawValue);
+  if (!Number.isFinite(num) || num < 0) {
+    throw new AppError(`${paramName} must be a non-negative number`, 400);
+  }
+  return num;
+}
+
+function buildProductFilter(query) {
+  const filter = {};
+
+  if (query.category) {
+    filter.category = query.category.trim();
+  }
+
+  const minPrice = parseOptionalPrice(query.minPrice, "minPrice");
+  const maxPrice = parseOptionalPrice(query.maxPrice, "maxPrice");
+  if (minPrice !== undefined && maxPrice !== undefined && minPrice > maxPrice) {
+    throw new AppError("minPrice cannot be greater than maxPrice", 400);
+  }
+  if (minPrice !== undefined || maxPrice !== undefined) {
+    filter.price = {};
+    if (minPrice !== undefined) filter.price.$gte = minPrice;
+    if (maxPrice !== undefined) filter.price.$lte = maxPrice;
+  }
+
+  if (query.inStock === "true") {
+    filter.stock = { $gt: 0 };
+  }
+
+  if (query.search && query.search.trim().length > 0) {
+    const pattern = new RegExp(escapeRegex(query.search.trim()), "i");
+    filter.$or = [{ productName: pattern }, { description: pattern }];
+  }
+
+  return filter;
+}
+
 /**
- * GET /api/products - Retrieve all products.
+ * GET /api/products - Retrieve all products (with optional filters).
  */
 const getAllProducts = asyncHandler(async (req, res) => {
-  const filter = {};
-  if (req.query.category) {
-    filter.category = req.query.category.trim();
-  }
+  const filter = buildProductFilter(req.query);
 
   const products = await Product.find(filter).sort({ createdAt: -1 });
 
