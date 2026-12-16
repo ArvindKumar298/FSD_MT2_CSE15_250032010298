@@ -22,12 +22,18 @@ npm run dev
 
 ## API Endpoints
 
+### Health Check
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| `GET` | `/api/health` | Check API server status, MongoDB connection state, and uptime |
+
 ### Module 1: Product Management (`/api/products`)
 
 | Method | Endpoint | Description |
 | --- | --- | --- |
 | `POST` | `/api/products` | Add a new product |
-| `GET` | `/api/products` | Retrieve all products |
+| `GET` | `/api/products` | Retrieve all products (supports `?category=`, `?minPrice=`, `?maxPrice=`, `?inStock=true`, `?search=`) |
 | `GET` | `/api/products/:id` | Retrieve product by ID |
 | `PUT` | `/api/products/:id` | Update product details |
 | `DELETE` | `/api/products/:id` | Delete a product |
